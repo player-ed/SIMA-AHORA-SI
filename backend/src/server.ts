@@ -1,7 +1,7 @@
 import { env } from './config/env';
 import { getPool } from './db/pool';
 import { createApp } from './app';
-import { sincronizarCatalogoOficial } from './modules/servicios/servicios.service';
+import { sincronizarCatalogoOficial } from './repositories/sima.repository';
 
 async function main() {
   try {
