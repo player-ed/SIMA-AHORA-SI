@@ -19,3 +19,4 @@ mobile/.packages
 Thumbs.db
 *.log
 *.tar.gz
+backend/.env
