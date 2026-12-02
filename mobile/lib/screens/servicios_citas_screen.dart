@@ -149,10 +149,7 @@ class _ServiciosCitasScreenState extends State<ServiciosCitasScreen> {
           const CampanaNotificaciones(),
           const Padding(
             padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: Color(0xFFC5CEE0),
-            ),
+            
           ),
         ],
       ),

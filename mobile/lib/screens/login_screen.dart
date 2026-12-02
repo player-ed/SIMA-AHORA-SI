@@ -60,7 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       if (!mounted) return;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
     } catch (e) {
       _mostrarMensaje(ApiClient.mensajeError(e));
     } finally {
@@ -71,47 +74,6 @@ class _LoginScreenState extends State<LoginScreen> {
   void _mostrarMensaje(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
-  Future<void> _configurarServidor() async {
-    final actual = await ApiClient().obtenerBaseUrl();
-    final ctrl = TextEditingController(text: actual);
-    if (!mounted) return;
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Servidor API SIMA'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Emulador Android: http://10.0.2.2:3000/api/v1\nCelular físico: http://<IP-DE-TU-PC>:3000/api/v1',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              decoration: const InputDecoration(
-                labelText: 'Base URL',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          ElevatedButton(
-            onPressed: () async {
-              await ApiClient().guardarBaseUrl(ctrl.text);
-              if (ctx.mounted) Navigator.pop(ctx);
-              _mostrarMensaje('Servidor actualizado');
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -125,41 +87,41 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  tooltip: 'Configurar IP del servidor',
-                  icon: const Icon(Icons.dns_outlined, color: azulSima, size: 20),
-                  onPressed: _configurarServidor,
-                ),
-              ),
+              const SizedBox(height: 12),
               Image.asset(
                 'assets/images/logo.png',
-                height: 62,
+                height: 70,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const Text(
                   'SIMA',
-                  style: TextStyle(color: rojoSima, fontSize: 32, fontWeight: FontWeight.w900),
+                  style: TextStyle(
+                    color: rojoSima,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                esLogin ? 'Tu taller mecánico de confianza\nen la palma de tu mano' : 'Crea tu Cuenta en SIMA',
+                esLogin
+                    ? 'Tu taller mecánico de confianza\nen la palma de tu mano'
+                    : 'Crea tu Cuenta en SIMA',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A1F36)),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1A1F36),
+                ),
               ),
               const SizedBox(height: 6),
-              Text(
-                esLogin
-                    ? 'Diagnósticos en tiempo real, citas garantizadas y trazabilidad completa.'
-                    : 'Gestiona el mantenimiento y seguimiento en tiempo real de tus vehículos.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              ),
+              
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: const Color(0xFFE5E9F2), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E9F2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -172,8 +134,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Center(
-                            child: Text('Iniciar Sesión',
-                                style: TextStyle(fontWeight: FontWeight.bold, color: esLogin ? azulSima : Colors.grey[700])),
+                            child: Text(
+                              'Iniciar Sesión',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: esLogin ? azulSima : Colors.grey[700],
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -192,8 +159,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Center(
-                            child: Text('Crear Cuenta',
-                                style: TextStyle(fontWeight: FontWeight.bold, color: !esLogin ? azulSima : Colors.grey[700])),
+                            child: Text(
+                              'Crear Cuenta',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: !esLogin ? azulSima : Colors.grey[700],
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -207,31 +179,50 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 12),
                 _campo('Apellidos *', 'Ej. Ruiz Pérez', Icons.badge_outlined, _apellidosCtrl),
                 const SizedBox(height: 12),
-                _campo('Teléfono / WhatsApp *', 'Ej. 9981234567', Icons.phone_outlined, _telefonoCtrl,
-                    teclado: TextInputType.phone),
+                _campo(
+                  'Teléfono / WhatsApp *',
+                  'Ej. 9981234567',
+                  Icons.phone_outlined,
+                  _telefonoCtrl,
+                  teclado: TextInputType.phone,
+                ),
                 const SizedBox(height: 12),
               ],
-              _campo('Correo Electrónico *', 'cliente@sima.mx', Icons.mail_outline, _correoCtrl,
-                  teclado: TextInputType.emailAddress),
+              _campo(
+                'Correo Electrónico *',
+                'cliente@sima.mx',
+                Icons.mail_outline,
+                _correoCtrl,
+                teclado: TextInputType.emailAddress,
+              ),
               const SizedBox(height: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Contraseña *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const Text(
+                    'Contraseña *',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _passCtrl,
                     obscureText: ocultarPass,
                     decoration: InputDecoration(
-                      hintText: '••••••••••••',
+                      hintText: '••••••••',
                       prefixIcon: const Icon(Icons.lock_outline, size: 20),
                       suffixIcon: IconButton(
-                        icon: Icon(ocultarPass ? Icons.visibility_off : Icons.visibility, size: 20),
+                        icon: Icon(
+                          ocultarPass ? Icons.visibility_off : Icons.visibility,
+                          size: 20,
+                        ),
                         onPressed: () => setState(() => ocultarPass = !ocultarPass),
                       ),
                       filled: true,
                       fillColor: Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ],
@@ -244,23 +235,36 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: rojoSima,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   onPressed: cargando ? null : _enviar,
                   child: cargando
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
-                      : Text(esLogin ? 'Iniciar Sesión en SIMA →' : 'Registrarme en SIMA →',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      : Text(
+                          esLogin ? 'Iniciar Sesión en SIMA →' : 'Registrarme en SIMA →',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
                 ),
               ),
               if (esLogin) ...[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text('o Agenda cita Exprés', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  child: Text(
+                    'o Agenda cita sin registrarte',
+                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
                 ),
                 SizedBox(
                   width: double.infinity,
@@ -274,8 +278,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         side: const BorderSide(color: rojoSima, width: 1.5),
                       ),
                     ),
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CitaExpresScreen())),
-                    child: const Text('Agendar cita Exprés →', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CitaExpresScreen()),
+                    ),
+                    child: const Text(
+                      'Agendar cita como invitado →',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -286,12 +299,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _campo(String label, String hint, IconData icon, TextEditingController ctrl,
-      {TextInputType teclado = TextInputType.text}) {
+  Widget _campo(
+    String label,
+    String hint,
+    IconData icon,
+    TextEditingController ctrl, {
+    TextInputType teclado = TextInputType.text,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        Text(
+          label,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: ctrl,
@@ -301,7 +322,10 @@ class _LoginScreenState extends State<LoginScreen> {
             prefixIcon: Icon(icon, size: 20),
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
       ],

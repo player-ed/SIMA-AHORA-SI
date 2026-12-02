@@ -190,6 +190,13 @@ class DatosSima extends ChangeNotifier {
     await cargarVehiculos();
   }
 
+  Future<void> eliminarVehiculo(String id) async {
+    await _api.dio.delete('/vehiculos/$id');
+    _fotosLocales.remove(id);
+    _kmLocales.remove(id);
+    await cargarVehiculos();
+  }
+
   Future<List<String>> obtenerHorasOcupadas(String fechaIso) async {
     try {
       final res = await _api.dio.get(

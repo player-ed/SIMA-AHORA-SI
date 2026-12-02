@@ -8,7 +8,7 @@ import { simaRouter } from './routes/sima.routes';
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: env.corsOrigins, credentials: false }));
+app.use(cors({ origin: true, credentials: false }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', async (_req, res) => {

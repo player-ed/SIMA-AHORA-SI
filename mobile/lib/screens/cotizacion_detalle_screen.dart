@@ -148,6 +148,7 @@ class _CotizacionDetalleScreenState extends State<CotizacionDetalleScreen> {
           ),
         ),
         actions: [
+          
           GestureDetector(
             onTap: () => Navigator.push(
               context,

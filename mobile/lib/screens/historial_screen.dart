@@ -164,10 +164,6 @@ class _HistorialScreenState extends State<HistorialScreen> {
           const CampanaNotificaciones(),
           const Padding(
             padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: Color(0xFFC5CEE0),
-            ),
           ),
         ],
       ),

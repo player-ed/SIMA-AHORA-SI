@@ -52,7 +52,13 @@ class _RegistrarVehiculoScreenState extends State<RegistrarVehiculoScreen> {
   Future<void> _guardar() async {
     final modelo = _modeloCtrl.text.trim();
     final placas = _placasCtrl.text.trim();
-    final anio = int.tryParse(_anioCtrl.text.trim()) ?? 2024;
+    final anio = int.tryParse(_anioCtrl.text.trim());
+if (modelo.isEmpty || placas.isEmpty || anio == null || anio < 1950 || anio > 2027) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Completa modelo, placas y un año válido (1950–2027).')),
+  );
+  return;
+}
 
     if (modelo.isEmpty || placas.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,6 +100,51 @@ class _RegistrarVehiculoScreenState extends State<RegistrarVehiculoScreen> {
     }
   }
 
+Future<void> _confirmarEliminar() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar vehículo'),
+        content: Text(
+          '¿Seguro que deseas eliminar ${widget.vehiculoEditar!.nombreCompleto} (${widget.vehiculoEditar!.placas})?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD92323),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    setState(() => _guardando = true);
+    try {
+      await DatosSima().eliminarVehiculo(widget.vehiculoEditar!.id);
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vehículo eliminado del garage')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ApiClient.mensajeError(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const azulSima = Color(0xFF102566);
@@ -102,6 +153,7 @@ class _RegistrarVehiculoScreenState extends State<RegistrarVehiculoScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        iconTheme: const IconThemeData(color: azulSima),
         backgroundColor: Colors.white,
         elevation: 0.5,
         title: Text(esEdicion ? 'Editar vehículo' : 'Registrar vehículo',
@@ -176,6 +228,28 @@ class _RegistrarVehiculoScreenState extends State<RegistrarVehiculoScreen> {
                     : const Text('Guardar vehículo', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               ),
             ),
+            if (esEdicion) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: rojoSima,
+                    side: const BorderSide(color: rojoSima, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: _guardando ? null : _confirmarEliminar,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text(
+                    'Eliminar vehículo',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

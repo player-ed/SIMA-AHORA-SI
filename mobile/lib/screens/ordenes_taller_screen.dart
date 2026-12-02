@@ -264,11 +264,7 @@ class _OrdenesTallerScreenState extends State<OrdenesTallerScreen> {
           const CampanaNotificaciones(),
           const Padding(
             padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: Color(0xFFC5CEE0),
-              child: Icon(Icons.person, color: Colors.white, size: 18),
-            ),
+            
           ),
         ],
       ),
