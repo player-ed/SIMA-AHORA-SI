@@ -1,3 +1,4 @@
+import './local_notification_service.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -31,7 +32,7 @@ class ApiClient {
           }
           final token = await _storage.read(key: _tokenKey);
           if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+            options.headers['Authorization'] = 'Bearer ${LocalNotificationService.captarToken(token)}';
           }
           handler.next(options);
         },
