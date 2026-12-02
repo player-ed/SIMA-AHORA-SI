@@ -118,13 +118,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
             fontSize: 16,
           ),
         ),
-        actions: [
-          CampanaNotificaciones(cantidadForzada: sinLeerCount),
-          const Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(radius: 16, backgroundColor: Color(0xFFC5CEE0)),
-          ),
-        ],
+        actions: [CampanaNotificaciones(cantidadForzada: sinLeerCount)],
       ),
       body: Column(
         children: [
@@ -315,7 +309,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
           : Icons.build_outlined;
     }
 
-return Container(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.only(left: 6),
       decoration: BoxDecoration(
