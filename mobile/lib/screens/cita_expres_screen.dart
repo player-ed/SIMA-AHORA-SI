@@ -154,7 +154,7 @@ class _CitaExpresScreenState extends State<CitaExpresScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         title: const Text(
-          'Cita exprés',
+          'Agenda una cita como invitado',
           style: TextStyle(color: azulSima, fontWeight: FontWeight.bold),
         ),
       ),
