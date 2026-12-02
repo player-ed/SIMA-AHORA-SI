@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/datos.dart';
-import 'login_screen.dart';
 import 'registrar_vehiculo_screen.dart';
 import '../widgets/campana_notificaciones.dart';
 import 'perfil_screen.dart';
