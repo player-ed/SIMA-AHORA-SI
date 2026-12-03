@@ -1,14 +1,51 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
+import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+@pragma('vm:entry-point')
+Future<void> onStartBackgroundService(ServiceInstance service) async {
+  DartPluginRegistrant.ensureInitialized();
+
+  final plugin = FlutterLocalNotificationsPlugin();
+  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  await plugin.initialize(const InitializationSettings(android: androidInit));
+
+  String? tokenMemoria;
+
+  service.on('setToken').listen((event) async {
+    final t = event?['token']?.toString();
+    if (t != null && t.isNotEmpty) {
+      tokenMemoria = t;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('sima_jwt_token', t);
+    }
+  });
+
+  Timer.periodic(const Duration(seconds: 8), (_) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+
+      final token = tokenMemoria ?? prefs.getString('sima_jwt_token');
+      if (token == null || token.isEmpty) return;
+
+      await LocalNotificationService._consultarConPlugin(
+        plugin: plugin,
+        prefs: prefs,
+        token: token,
+      );
+    } catch (_) {}
+  });
+}
 
 class LocalNotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  static int _ultimoIdNotificado = -1;
   static bool _inicializado = false;
-  static Timer? _timer;
   static String? authToken;
   static const String _baseUrl = 'https://bonds-titans-status-troops.trycloudflare.com/api/v1';
 
@@ -16,41 +53,79 @@ class LocalNotificationService {
     if (_inicializado) return;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const settings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(settings);
+    await _plugin.initialize(const InitializationSettings(android: androidInit));
 
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
 
+    await androidImpl?.requestNotificationsPermission();
+
+    // Canal silencioso para el servicio activo en segundo plano
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'sima_servicio_fondo',
+        'Conexión en segundo plano SIMA',
+        description: 'Mantiene activa la recepción de alertas del taller',
+        importance: Importance.low,
+      ),
+    );
+
+    // Canal de alta prioridad para alertas reales
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'sima_alertas_canal',
+        'Alertas de Taller SIMA',
+        description: 'Notificaciones en tiempo real de citas y órdenes',
+        importance: Importance.max,
+      ),
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    authToken = prefs.getString('sima_jwt_token');
+
+    final service = FlutterBackgroundService();
+    await service.configure(
+      androidConfiguration: AndroidConfiguration(
+        onStart: onStartBackgroundService,
+        autoStart: true,
+        isForegroundMode: true,
+        notificationChannelId: 'sima_servicio_fondo',
+        initialNotificationTitle: 'SIMA Móvil',
+        initialNotificationContent: 'Conectado para recibir avisos del taller',
+        foregroundServiceNotificationId: 888,
+      ),
+      iosConfiguration: IosConfiguration(
+        autoStart: false,
+      ),
+    );
+
+    await service.startService();
     _inicializado = true;
-    iniciarMonitoreo();
   }
 
   static String? captarToken(String? token) {
     if (token != null && token.isNotEmpty && authToken != token) {
       authToken = token;
-      Future.microtask(() => consultarServidor());
+      SharedPreferences.getInstance().then((prefs) {
+        prefs.setString('sima_jwt_token', token);
+      });
+      FlutterBackgroundService().invoke('setToken', {'token': token});
     }
     return token;
   }
 
-  static void iniciarMonitoreo() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 8), (_) => consultarServidor());
-  }
-
   static int _extraerId(dynamic item) {
     if (item is! Map) return 0;
-    final raw = item['id_notificacion'] ?? item['id'] ?? item['idNotificacion'] ?? 0;
+    final raw =
+        item['id_notificacion'] ?? item['id'] ?? item['idNotificacion'] ?? 0;
     return raw is int ? raw : int.tryParse(raw.toString()) ?? 0;
   }
 
-  static Future<void> consultarServidor() async {
-    final token = authToken;
-    if (token == null || token.isEmpty) return;
-
+  static Future<void> _consultarConPlugin({
+    required FlutterLocalNotificationsPlugin plugin,
+    required SharedPreferences prefs,
+    required String token,
+  }) async {
     final client = HttpClient();
     try {
       client.connectionTimeout = const Duration(seconds: 6);
@@ -77,64 +152,64 @@ class LocalNotificationService {
         }
       }
 
-      await verificarYMostrar(lista);
+      if (lista.isEmpty) return;
+
+      final noLeidas = lista
+          .where((n) =>
+              n is Map &&
+              (n['leida'] == false || n['leida'] == 0 || n['leida'] == null))
+          .toList();
+
+      if (noLeidas.isEmpty) {
+        if (!prefs.containsKey('sima_ultimo_notif_id')) {
+          await prefs.setInt('sima_ultimo_notif_id', 0);
+        }
+        return;
+      }
+
+      noLeidas.sort((a, b) => _extraerId(b).compareTo(_extraerId(a)));
+      final masReciente = noLeidas.first as Map;
+      final int idActual = _extraerId(masReciente);
+
+      final int ultimoGuardado = prefs.getInt('sima_ultimo_notif_id') ?? -1;
+
+      if (ultimoGuardado == -1) {
+        await prefs.setInt('sima_ultimo_notif_id', idActual);
+        return;
+      }
+
+      if (idActual > ultimoGuardado) {
+        await prefs.setInt('sima_ultimo_notif_id', idActual);
+
+        const androidDetails = AndroidNotificationDetails(
+          'sima_alertas_canal',
+          'Alertas de Taller SIMA',
+          channelDescription: 'Notificaciones en tiempo real de citas y órdenes',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          enableVibration: true,
+        );
+
+        final titulo = (masReciente['titulo'] ??
+                masReciente['asunto'] ??
+                'Actualización SIMA')
+            .toString();
+        final mensaje = (masReciente['mensaje'] ??
+                masReciente['descripcion'] ??
+                'Tienes una nueva actualización de tu vehículo')
+            .toString();
+
+        await plugin.show(
+          idActual,
+          titulo,
+          mensaje,
+          const NotificationDetails(android: androidDetails),
+        );
+      }
     } catch (_) {
     } finally {
       client.close();
-    }
-  }
-
-  static Future<void> verificarYMostrar(List<dynamic> notificaciones) async {
-    if (notificaciones.isEmpty) return;
-
-    final noLeidas = notificaciones
-        .where((n) =>
-            n is Map &&
-            (n['leida'] == false || n['leida'] == 0 || n['leida'] == null))
-        .toList();
-
-    if (noLeidas.isEmpty) {
-      if (_ultimoIdNotificado == -1) _ultimoIdNotificado = 0;
-      return;
-    }
-
-    noLeidas.sort((a, b) => _extraerId(b).compareTo(_extraerId(a)));
-    final masReciente = noLeidas.first as Map;
-    final int idActual = _extraerId(masReciente);
-
-    if (_ultimoIdNotificado == -1) {
-      _ultimoIdNotificado = idActual;
-      return;
-    }
-
-    if (idActual > _ultimoIdNotificado) {
-      _ultimoIdNotificado = idActual;
-
-      const androidDetails = AndroidNotificationDetails(
-        'sima_alertas_canal',
-        'Alertas de Taller SIMA',
-        channelDescription: 'Notificaciones en tiempo real de citas y órdenes',
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: true,
-        enableVibration: true,
-      );
-
-      final titulo = (masReciente['titulo'] ??
-              masReciente['asunto'] ??
-              'Actualización SIMA')
-          .toString();
-      final mensaje = (masReciente['mensaje'] ??
-              masReciente['descripcion'] ??
-              'Tienes una nueva actualización de tu vehículo')
-          .toString();
-
-      await _plugin.show(
-        idActual,
-        titulo,
-        mensaje,
-        const NotificationDetails(android: androidDetails),
-      );
     }
   }
 }
