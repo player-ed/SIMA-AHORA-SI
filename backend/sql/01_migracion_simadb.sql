@@ -291,15 +291,3 @@ WHERE contrasena IS NOT NULL AND LEN(contrasena) <> 60;
 COMMIT TRANSACTION;
 PRINT 'Migración SIMA aplicada correctamente.';
 
-/* =====================================================================
-   OPCIONAL · Usuario de SQL Server exclusivo para la API (recomendado)
-   Ejecútalo aparte, descomentando, y usa estos datos en backend/.env
-   ---------------------------------------------------------------------
-   USE master;
-   CREATE LOGIN sima_api WITH PASSWORD = 'Cambia_Esta_Clave_123!', CHECK_POLICY = OFF;
-   USE SIMADB;
-   CREATE USER sima_api FOR LOGIN sima_api;
-   ALTER ROLE db_datareader ADD MEMBER sima_api;
-   ALTER ROLE db_datawriter ADD MEMBER sima_api;
-   GRANT UPDATE ON OBJECT::dbo.seq_folio_orden TO sima_api;   -- necesario para generar folios
-   ===================================================================== */
