@@ -1,3 +1,4 @@
+import 'backend_config.dart';
 import './local_notification_service.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -43,9 +44,9 @@ class ApiClient {
   static String _urlPorDefecto() {
     const envUrl = String.fromEnvironment('API_URL');
     if (envUrl.isNotEmpty) return envUrl;
-    if (kIsWeb) return 'https://bc961521028851.app.lhr.life/api/v1';
-    if (Platform.isAndroid) return 'https://bc961521028851.app.lhr.life/api/v1';
-    return 'https://bc961521028851.app.lhr.life/api/v1';
+    if (kIsWeb) return BackendConfig.apiBaseUrl;
+    if (Platform.isAndroid) return BackendConfig.apiBaseUrl;
+    return BackendConfig.apiBaseUrl;
   }
 
   Future<String> obtenerBaseUrl() async {

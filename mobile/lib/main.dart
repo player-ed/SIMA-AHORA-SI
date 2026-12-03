@@ -1,3 +1,4 @@
+import 'services/backend_config.dart';
 import 'services/local_notification_service.dart';
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
@@ -6,6 +7,7 @@ import 'services/datos.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await BackendConfig.init();
   await LocalNotificationService.init();
   runApp(const SimaApp());
 }

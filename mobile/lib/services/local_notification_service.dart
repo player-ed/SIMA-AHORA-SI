@@ -1,3 +1,4 @@
+import 'backend_config.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 @pragma('vm:entry-point')
 Future<void> onStartBackgroundService(ServiceInstance service) async {
   DartPluginRegistrant.ensureInitialized();
+  await BackendConfig.init();
 
   final plugin = FlutterLocalNotificationsPlugin();
   const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -20,7 +22,8 @@ Future<void> onStartBackgroundService(ServiceInstance service) async {
     final t = event?['token']?.toString();
     if (t != null && t.isNotEmpty) {
       tokenMemoria = t;
-      final prefs = await SharedPreferences.getInstance();
+      await BackendConfig.init();
+    final prefs = await SharedPreferences.getInstance();
       await prefs.setString('sima_jwt_token', t);
     }
   });
@@ -38,7 +41,7 @@ Future<void> onStartBackgroundService(ServiceInstance service) async {
         prefs: prefs,
         token: token,
       );
-    } catch (_) {}
+    } catch (_) { await BackendConfig.refresh(force: true);}
   });
 }
 
@@ -47,7 +50,6 @@ class LocalNotificationService {
       FlutterLocalNotificationsPlugin();
   static bool _inicializado = false;
   static String? authToken;
-  static const String _baseUrl = 'https://bc961521028851.app.lhr.life/api/v1';
 
   static Future<void> init() async {
     if (_inicializado) return;
@@ -129,12 +131,12 @@ class LocalNotificationService {
     final client = HttpClient();
     try {
       client.connectionTimeout = const Duration(seconds: 6);
-      final req = await client.getUrl(Uri.parse('$_baseUrl/notificaciones'));
+      final req = await client.getUrl(Uri.parse('${BackendConfig.apiBaseUrl}/notificaciones'));
       req.headers.set('Authorization', 'Bearer $token');
       req.headers.set('Content-Type', 'application/json');
 
       final res = await req.close();
-      if (res.statusCode != 200) return;
+      if (res.statusCode != 200) { await BackendConfig.refresh(force: true); return; }
 
       final body = await res.transform(utf8.decoder).join();
       final decoded = jsonDecode(body);
