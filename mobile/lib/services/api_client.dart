@@ -43,9 +43,9 @@ class ApiClient {
   static String _urlPorDefecto() {
     const envUrl = String.fromEnvironment('API_URL');
     if (envUrl.isNotEmpty) return envUrl;
-    if (kIsWeb) return 'https://bonds-titans-status-troops.trycloudflare.com/api/v1';
-    if (Platform.isAndroid) return 'https://bonds-titans-status-troops.trycloudflare.com/api/v1';
-    return 'https://bonds-titans-status-troops.trycloudflare.com/api/v1';
+    if (kIsWeb) return 'https://direction-household-bishop-equally.trycloudflare.com/api/v1';
+    if (Platform.isAndroid) return 'https://direction-household-bishop-equally.trycloudflare.com/api/v1';
+    return 'https://direction-household-bishop-equally.trycloudflare.com/api/v1';
   }
 
   Future<String> obtenerBaseUrl() async {

@@ -47,7 +47,7 @@ class LocalNotificationService {
       FlutterLocalNotificationsPlugin();
   static bool _inicializado = false;
   static String? authToken;
-  static const String _baseUrl = 'https://bonds-titans-status-troops.trycloudflare.com/api/v1';
+  static const String _baseUrl = 'https://direction-household-bishop-equally.trycloudflare.com/api/v1';
 
   static Future<void> init() async {
     if (_inicializado) return;
